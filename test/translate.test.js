@@ -1,0 +1,124 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { Dictionary } = require("../src/dictionary");
+const { buildCandidates, senseToWords, joinWords } = require("../src/naming");
+
+function createDict(words, aliases = {}) {
+  const maxKeyLen = Math.max(...Object.keys(words).map((k) => k.length));
+  return new Dictionary({ meta: { maxKeyLen }, words, aliases });
+}
+
+const dict = createDict({
+  门诊: ["mén zhěn", "outpatient service"],
+  就诊: ["jiù zhěn", "to see a doctor", "to seek medical advice"],
+  分析: ["fēn xī", "to analyze", "analysis"],
+  费用: ["fèi yòng", "cost", "expense"],
+  医疗: ["yī liáo", "medical treatment"],
+  医疗费: ["yī liáo fèi", "medical expenses"],
+  用: ["yòng", "to use"],
+  的: ["de", "of"],
+  门诊就诊分析: ["mén zhěn jiù zhěn fēn xī", "outpatient analysis"],
+});
+
+test("lookup 返回拼音和释义", () => {
+  assert.deepEqual(dict.lookup("门诊"), { word: "门诊", pinyin: "mén zhěn", senses: ["outpatient service"] });
+});
+
+test("lookup 支持繁体别名", () => {
+  const d = createDict({ 门诊: ["mén zhěn", "outpatient service"] }, { 門診: "门诊" });
+  assert.equal(d.lookup("門診").word, "门诊");
+  assert.equal(d.lookup("不存在"), null);
+});
+
+test("translate 优先匹配完整词条", () => {
+  const tokens = dict.translate("门诊就诊分析");
+  assert.deepEqual(
+    tokens.map((t) => t.text),
+    ["门诊就诊分析"]
+  );
+});
+
+test("translate 对无完整词条的文本做最长匹配分词", () => {
+  const tokens = dict.translate("就诊费用");
+  assert.deepEqual(
+    tokens.map((t) => [t.text, t.kind]),
+    [
+      ["就诊", "word"],
+      ["费用", "word"],
+    ]
+  );
+});
+
+test("translate 保留非汉字片段，逐字处理未收录汉字", () => {
+  const tokens = dict.translate("门诊top5袃");
+  assert.deepEqual(
+    tokens.map((t) => [t.text, t.kind]),
+    [
+      ["门诊", "word"],
+      ["top5", "other"],
+      ["袃", "unknown"],
+    ]
+  );
+});
+
+test("translate 合并相邻的未收录汉字", () => {
+  const tokens = dict.translate("门诊袃袃就诊");
+  assert.deepEqual(
+    tokens.map((t) => [t.text, t.kind]),
+    [
+      ["门诊", "word"],
+      ["袃袃", "unknown"],
+      ["就诊", "word"],
+    ]
+  );
+});
+
+test("translate 避免贪心切分留下的单字（医疗 | 费用 而不是 医疗费 | 用）", () => {
+  const tokens = dict.translate("医疗费用");
+  assert.deepEqual(
+    tokens.map((t) => t.text),
+    ["医疗", "费用"]
+  );
+});
+
+test("translate 空字符串返回空数组", () => {
+  assert.deepEqual(dict.translate(""), []);
+});
+
+test("senseToWords 去掉括号说明、开头的 to 和冠词", () => {
+  assert.deepEqual(senseToWords("to see a doctor"), ["see", "doctor"]);
+  assert.deepEqual(senseToWords("lit. one arrow (idiom)"), ["lit", "one", "arrow"]);
+  assert.deepEqual(senseToWords("~'s (possessive particle)"), ["s"]);
+});
+
+test("joinWords 覆盖全部命名风格", () => {
+  const words = ["outpatient", "service"];
+  assert.equal(joinWords(words, "camelCase"), "outpatientService");
+  assert.equal(joinWords(words, "PascalCase"), "OutpatientService");
+  assert.equal(joinWords(words, "snake_case"), "outpatient_service");
+  assert.equal(joinWords(words, "UPPER_SNAKE_CASE"), "OUTPATIENT_SERVICE");
+  assert.equal(joinWords(words, "words"), "outpatient service");
+});
+
+test("buildCandidates 单个词条：每个释义 x 每种风格", () => {
+  const candidates = buildCandidates(dict.translate("就诊"));
+  assert.equal(candidates.length, 2 * 5);
+  assert.equal(candidates[0].value, "seeDoctor");
+  assert.equal(candidates[0].style, "camelCase");
+  assert.ok(candidates.some((c) => c.value === "seek_medical_advice"));
+});
+
+test("buildCandidates 多个片段：各取第一释义拼成短语", () => {
+  const candidates = buildCandidates(dict.translate("就诊费用"));
+  assert.equal(candidates[0].value, "seeDoctorCost");
+  assert.equal(candidates[3].value, "SEE_DOCTOR_COST");
+});
+
+test("buildCandidates 保留中文之间的英文数字", () => {
+  const candidates = buildCandidates(dict.translate("门诊Top5"));
+  assert.equal(candidates[0].value, "outpatientServiceTop5");
+});
+
+test("buildCandidates 没有可用释义时返回空数组", () => {
+  assert.deepEqual(buildCandidates([{ kind: "unknown", text: "𠀀" }]), []);
+});

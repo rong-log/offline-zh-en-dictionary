@@ -1,0 +1,7 @@
+.gitignore
+scripts/**
+test/**
+cedict_ts.u8
+cedict.zip
+*.vsix
+node_modules/**
