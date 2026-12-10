@@ -122,3 +122,38 @@ test("buildCandidates 保留中文之间的英文数字", () => {
 test("buildCandidates 没有可用释义时返回空数组", () => {
   assert.deepEqual(buildCandidates([{ kind: "unknown", text: "𠀀" }]), []);
 });
+
+test("senseToWords 保留标识符形式的释义（内部驼峰不被拆散）", () => {
+  assert.deepEqual(senseToWords("handleDelete"), ["handleDelete"]);
+  assert.deepEqual(senseToWords("hasFinished"), ["hasFinished"]);
+  assert.deepEqual(senseToWords("to work"), ["work"]);
+});
+
+test("joinWords 对标识符原子词保留内部驼峰，snake 风格正确转换", () => {
+  assert.equal(joinWords(["handleDelete"], "camelCase"), "handleDelete");
+  assert.equal(joinWords(["handleDelete"], "PascalCase"), "handleDelete");
+  assert.equal(joinWords(["handleDelete"], "snake_case"), "handle_delete");
+  assert.equal(joinWords(["handleDelete"], "UPPER_SNAKE_CASE"), "HANDLE_DELETE");
+  assert.equal(joinWords(["get", "task", "list"], "camelCase"), "getTaskList");
+});
+
+test("buildCandidates 覆盖组合短语：删除操作 -> handleDelete，是否完成 -> hasFinished", () => {
+  const d = createDict({
+    删除操作: ["", "handleDelete", "deleteAction"],
+    是否完成: ["", "hasFinished", "isFinished", "isComplete"],
+  });
+  const del = buildCandidates(d.translate("删除操作"));
+  assert.equal(del.find((c) => c.style === "camelCase").value, "handleDelete");
+  const done = buildCandidates(d.translate("是否完成"));
+  assert.equal(done.find((c) => c.style === "camelCase").value, "hasFinished");
+});
+
+test("buildCandidates 多独立词短语：对每个词的候选释义做组合", () => {
+  const d = createDict({
+    删除: ["", "delete", "remove"],
+    用户: ["", "user"],
+  });
+  const candidates = buildCandidates(d.translate("删除用户"));
+  const camelValues = candidates.filter((c) => c.style === "camelCase").map((c) => c.value);
+  assert.deepEqual(camelValues, ["deleteUser", "removeUser"]);
+});

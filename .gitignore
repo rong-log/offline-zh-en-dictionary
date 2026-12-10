@@ -1,3 +1,5 @@
 node_modules/
 cedict_ts.u8
 cedict.zip
+*.zip
+.workbuddy/

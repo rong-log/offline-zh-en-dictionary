@@ -28,113 +28,8 @@ const SYLLABLE_RE = /([a-zA-Z:]+)([1-5])/gu;
 const MEASURE_WORD_RE = /^CL[:：]/;
 const MAX_SENSES = 8;
 
-// 前端开发术语覆盖表：命中即用指定英文，绕开词典的字面释义
-// 值 = [首选英文（直接作为小驼峰首项）, 备用英文...]
-const FRONTEND_OVERRIDES = new Map([
-  ["权限", ["permission", "privilege"]],
-  ["配置", ["config", "configuration"]],
-  ["获取", ["get", "fetch"]],
-  ["查询", ["query", "search"]],
-  ["列表", ["list"]],
-  ["任务", ["task"]],
-  ["数据", ["data"]],
-  ["信息", ["info", "information"]],
-  ["用户", ["user"]],
-  ["角色", ["role"]],
-  ["按钮", ["button"]],
-  ["管理", ["manage", "management"]],
-  ["删除", ["delete", "remove"]],
-  ["新增", ["add", "create"]],
-  ["创建", ["create"]],
-  ["编辑", ["edit"]],
-  ["更新", ["update"]],
-  ["保存", ["save"]],
-  ["加载", ["load"]],
-  ["查询", ["query", "search"]],
-  ["处理", ["handle", "process"]],
-  ["登录", ["login"]],
-  ["注册", ["register"]],
-  ["退出", ["logout"]],
-  ["搜索", ["search"]],
-  ["上传", ["upload"]],
-  ["下载", ["download"]],
-  ["导入", ["import"]],
-  ["导出", ["export"]],
-  ["提交", ["submit"]],
-  ["取消", ["cancel"]],
-  ["确认", ["confirm"]],
-  ["刷新", ["refresh"]],
-  ["重置", ["reset"]],
-  ["详情", ["detail"]],
-  ["状态", ["status"]],
-  ["类型", ["type"]],
-  ["名称", ["name"]],
-  ["标题", ["title"]],
-  ["内容", ["content"]],
-  ["数量", ["count"]],
-  ["总数", ["total"]],
-  ["页面", ["page"]],
-  ["表单", ["form"]],
-  ["表格", ["table"]],
-  ["文件", ["file"]],
-  ["目录", ["directory"]],
-  ["路径", ["path"]],
-  ["地址", ["address", "url"]],
-  ["链接", ["link"]],
-  ["图片", ["image"]],
-  ["图标", ["icon"]],
-  ["参数", ["param", "parameter"]],
-  ["属性", ["prop", "property"]],
-  ["方法", ["method"]],
-  ["函数", ["function"]],
-  ["组件", ["component"]],
-  ["模块", ["module"]],
-  ["接口", ["api", "interface"]],
-  ["请求", ["request"]],
-  ["响应", ["response"]],
-  ["返回", ["return"]],
-  ["结果", ["result"]],
-  ["错误", ["error"]],
-  ["成功", ["success"]],
-  ["失败", ["fail", "failure"]],
-  ["校验", ["validate", "validation"]],
-  ["判断", ["check", "judge"]],
-  ["条件", ["condition"]],
-  ["选项", ["option"]],
-  ["设置", ["setting", "settings"]],
-  ["当前", ["current"]],
-  ["默认", ["default"]],
-  ["值", ["value"]],
-  ["字段", ["field"]],
-  ["记录", ["record"]],
-  ["版本", ["version"]],
-  ["开始", ["start"]],
-  ["结束", ["end"]],
-  ["时间", ["time"]],
-  ["日期", ["date"]],
-  ["年度", ["year"]],
-  ["月份", ["month"]],
-  ["今天", ["today"]],
-  ["昨日", ["yesterday"]],
-  ["本周", ["week"]],
-  ["本月", ["month"]],
-  ["门诊", ["outpatient"]],
-  ["住院", ["inpatient"]],
-  ["就诊", ["visit"]],
-  ["患者", ["patient"]],
-  ["医生", ["doctor"]],
-  ["科室", ["department"]],
-  ["医院", ["hospital"]],
-  ["费用", ["fee", "cost"]],
-  ["排名", ["ranking", "rank"]],
-  ["分析", ["analysis", "analyze"]],
-  ["统计", ["statistics", "stat"]],
-  ["趋势", ["trend"]],
-  ["占比", ["ratio", "proportion"]],
-  ["人数", ["count", "number"]],
-  ["人次", ["visits"]],
-  ["机构", ["organization", "agency"]],
-]);
+// 前端开发术语覆盖表（来自 frontend-overrides.js，供完整重建与增量补丁共用）
+const { FRONTEND_OVERRIDES } = require("./frontend-overrides");
 
 // 软件开发场景的高频词：这些英文词在变量命名里最常用，排序时优先
 const DEV_PRIORITY = new Map([
@@ -305,15 +200,27 @@ function build(content) {
       words[entry.simplified] = [entry.pinyin, ...rankSenses(entry.senses).slice(0, MAX_SENSES)];
     }
 
-    // 前端术语覆盖：命中则把指定英文插到释义最前
+    // 前端术语覆盖：命中则只保留覆盖表候选，剔除词典原生噪音释义
     const override = FRONTEND_OVERRIDES.get(entry.simplified);
     if (override) {
       const item = words[entry.simplified];
-      words[entry.simplified] = [item[0], ...override, ...item.slice(1).filter((s) => !override.includes(s))];
+      words[entry.simplified] = [item[0], ...override];
     }
 
     if (entry.traditional !== entry.simplified && !aliases[entry.traditional]) {
       aliases[entry.traditional] = entry.simplified;
+    }
+  }
+
+  // 显式插入覆盖词条：无论源数据里有没有该词（如组合短语"删除操作""是否完成"），
+  // 都确保它以覆盖表指定的英文释义存在于词典中（已存在则只保留覆盖候选）
+  for (const [word, senses] of FRONTEND_OVERRIDES) {
+    if (words[word]) {
+      // 已存在：只保留覆盖候选（兜底，正常情况循环里已处理）
+      words[word] = [words[word][0], ...senses];
+    } else {
+      // 不存在：新插入词条，拼音留空
+      words[word] = ["", ...senses];
     }
   }
 

@@ -2,7 +2,7 @@
   "name": "offline-zh-en-dictionary",
   "displayName": "离线中英词典",
   "description": "离线中文翻译英文：选中中文，一键替换为英文命名（驼峰/下划线等）",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "publisher": "local",
   "engines": {
     "vscode": "^1.85.0"
@@ -61,6 +61,7 @@
   },
   "scripts": {
     "build-dict": "node scripts/build-dict.js",
+    "patch-dict": "node scripts/patch-dict.js",
     "test": "node --test"
   }
 }

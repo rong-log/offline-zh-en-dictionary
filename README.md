@@ -28,6 +28,8 @@
 | 新增用户 | `addUser` |
 | 保存配置 | `saveConfig` |
 | 删除数据 | `deleteData` |
+| 删除操作 | `handleDelete` |
+| 是否完成 | `hasFinished` |
 | 上传文件 | `uploadFile` |
 | 门诊就诊分析 | `outpatientVisitAnalysis` |
 
@@ -38,6 +40,9 @@
 ```bash
 # 重新构建词典（需要原始数据 cedict_ts.u8）
 npm run build-dict <cedict_ts.u8 路径>
+
+# 增量补丁：在现有词典上应用前端术语覆盖表（无需源文件）
+npm run patch-dict
 
 # 运行单元测试
 npm test

@@ -1,7 +1,10 @@
 .gitignore
 scripts/**
 test/**
+docs/**
+.workbuddy/**
 cedict_ts.u8
 cedict.zip
 *.vsix
+*.zip
 node_modules/**

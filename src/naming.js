@@ -11,14 +11,27 @@ const STYLES = [
   { id: "words", label: "原样短语" },
 ];
 
+/**
+ * 判断一条释义是否已经是标识符形式（camelCase / PascalCase，如 handleDelete、hasFinished）。
+ * 覆盖表里写好的驼峰词应作为整体保留，不被拆成小写单词后重拼。
+ */
+function isIdentifierSense(sense) {
+  return /^[A-Za-z][A-Za-z0-9]*$/.test(sense) && /[A-Z]/.test(sense) && !/\s/.test(sense);
+}
+
 /** 把一条英文释义拆成单词：去掉括号补充说明和开头的 to，忽略冠词 */
 function senseToWords(sense) {
+  // 已经是标识符形式（如 handleDelete）时，作为不可拆分的原子词整体保留
+  if (isIdentifierSense(sense)) {
+    return [sense];
+  }
   let text = sense
     .replace(/\([^)]*\)/g, " ")
     .replace(/\[[^\]]*\]/g, " ")
-    .toLowerCase();
-  if (text.replace(/^to\s+/, "").trim()) {
-    text = text.replace(/^to\s+/, "");
+    .toLowerCase()
+    .trim();
+  if (text.startsWith("to ")) {
+    text = text.slice(3);
   }
   return text
     .split(/[^a-z0-9]+/)
@@ -26,6 +39,10 @@ function senseToWords(sense) {
 }
 
 function capitalize(word) {
+  // 原子词（已含大写、是完整标识符）保持原样，不破坏其内部驼峰
+  if (isIdentifierSense(word)) {
+    return word;
+  }
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
@@ -37,9 +54,9 @@ function joinWords(words, style) {
     case "PascalCase":
       return words.map(capitalize).join("");
     case "snake_case":
-      return words.join("_");
+      return words.map((w) => w.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()).join("_");
     case "UPPER_SNAKE_CASE":
-      return words.join("_").toUpperCase();
+      return words.map((w) => w.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()).join("_").toUpperCase();
     default:
       return words.join(" ");
   }
@@ -53,7 +70,8 @@ function otherToWords(text) {
 /**
  * 根据分词结果生成替换候选项
  * - 只有一个词条：每个释义 x 每种命名风格
- * - 多个片段：词条取第一释义、非汉字片段原样保留，拼成短语后按风格生成
+ * - 多个片段：对每个词条的多个候选释义做笛卡尔组合（限制总数），
+ *   让用户在 Ctrl+Y 里能看到更多候选（如"删除用户"同时给出 deleteUser / removeUser）
  * @returns {Array<{ value: string, style: string, styleLabel: string, sense: string }>}
  */
 function buildCandidates(tokens) {
@@ -84,21 +102,64 @@ function buildCandidates(tokens) {
     return candidates;
   }
 
-  const words = [];
-  const parts = [];
-  for (const token of tokens) {
-    if (token.kind === "word") {
-      words.push(...senseToWords(token.senses[0]));
-      parts.push(token.senses[0]);
-    } else if (token.kind === "other") {
-      words.push(...otherToWords(token.text));
+  // 多片段：把每个词条拆成「候选释义词列表」，非汉字片段原样保留
+  // 对相邻词条的候选做笛卡尔组合，最多保留 MAX_COMBOS 组
+  const segments = tokens.map((token) => {
+    if (token.kind === "other") {
+      return [{ words: otherToWords(token.text), sense: token.text }];
+    }
+    if (token.kind === "unknown") {
+      return null; // 未收录汉字不参与组合
+    }
+    // 每个词条取前几个候选释义
+    return token.senses.slice(0, MAX_SENSES_PER_WORD).map((sense) => ({
+      words: senseToWords(sense),
+      sense,
+    }));
+  });
+
+  const combos = cartesian(segments, MAX_COMBOS);
+  for (const combo of combos) {
+    const words = combo.reduce((acc, seg) => acc.concat(seg.words), []);
+    const sense = combo.map((seg) => seg.sense).join(" / ");
+    for (const style of STYLES) {
+      push(words, style, sense);
     }
   }
-  const sense = parts.join(" / ") || tokens.map((t) => t.text).join("");
-  for (const style of STYLES) {
-    push(words, style, sense);
-  }
   return candidates;
+}
+
+const MAX_SENSES_PER_WORD = 2; // 每个词条最多取前 2 个候选释义参与组合
+const MAX_COMBOS = 12; // 组合总数上限，超出则截断
+
+/**
+ * 对若干组候选做笛卡尔组合。
+ * segments: Array<Array<{words,sense}> | null>，null 表示不参与组合的片段（跳过）。
+ * 组合数超出 limit 时截断（优先保留每组更靠前的候选）。
+ */
+function cartesian(segments, limit) {
+  // 过滤掉 null 片段，但记录其位置（这里 unknown 片段不含词，直接跳过即可）
+  const groups = segments.filter((g) => g !== null);
+  if (groups.length === 0) {
+    return [];
+  }
+  let combos = groups[0].map((item) => [item]);
+  for (let i = 1; i < groups.length; i += 1) {
+    const next = [];
+    for (const combo of combos) {
+      for (const item of groups[i]) {
+        next.push(combo.concat([item]));
+        if (next.length >= limit) {
+          break;
+        }
+      }
+      if (next.length >= limit) {
+        break;
+      }
+    }
+    combos = next;
+  }
+  return combos;
 }
 
 module.exports = { STYLES, senseToWords, joinWords, buildCandidates };
