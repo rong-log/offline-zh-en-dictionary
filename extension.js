@@ -77,18 +77,18 @@ async function replaceWithEnglish() {
     return;
   }
   const { editor, selection, text, candidates } = resolved;
+  // 只保留小驼峰候选，多个释义/组合供用户选择
+  const camelCandidates = candidates.filter((c) => c.style === "camelCase");
   const picked = await vscode.window.showQuickPick(
-    candidates.slice(0, MAX_SUGGESTIONS).map((c) => ({
+    camelCandidates.slice(0, MAX_SUGGESTIONS).map((c) => ({
       label: c.value,
-      description: c.styleLabel,
-      detail: c.sense,
+      description: c.sense === c.value ? "" : c.sense,
       value: c.value,
     })),
     {
-      title: `替换「${truncate(text, 30)}」为英文`,
-      placeHolder: "选择英文释义和命名风格",
+      title: `替换「${truncate(text, 30)}」为小驼峰`,
+      placeHolder: "选择英文命名",
       matchOnDescription: true,
-      matchOnDetail: true,
     }
   );
   if (picked) {
