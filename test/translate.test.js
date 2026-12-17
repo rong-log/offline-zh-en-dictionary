@@ -197,6 +197,19 @@ test("buildCandidates 业务词通关 -> pass", () => {
   assert.equal(camelValues[0], "passPersonnelExport");
 });
 
+test("buildCandidates 合并词典新词条：描述/表头/表单结构/子节点", () => {
+  const d = createDict({
+    描述: ["", "desc", "description"],
+    表头: ["", "tableHead"],
+    表单结构: ["", "formSchema"],
+    子节点: ["", "children"],
+  });
+  assert.equal(buildCandidates(d.translate("描述")).find((c) => c.style === "camelCase").value, "desc");
+  assert.equal(buildCandidates(d.translate("表头")).find((c) => c.style === "camelCase").value, "tableHead");
+  assert.equal(buildCandidates(d.translate("表单结构")).find((c) => c.style === "camelCase").value, "formSchema");
+  assert.equal(buildCandidates(d.translate("子节点")).find((c) => c.style === "camelCase").value, "children");
+});
+
 test("buildCandidates 候选按语义词数排序，短命名排最前", () => {
   const d = createDict({
     通关: ["", "clear customs", "finish"],
