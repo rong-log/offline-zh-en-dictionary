@@ -3,6 +3,37 @@
  */
 const ARTICLES = new Set(["a", "an", "the"]);
 
+/**
+ * 前端约定俗成的短词表：把较长的英文单词替换为业界通用的简短形式。
+ * 只收录"一看就懂"的标准缩写/短同义词，不造生僻简称，兼顾简短与语义化。
+ * 生成候选时短词版优先，完整版仍保留供 Ctrl+Y 选择。
+ */
+const SHORT_FORMS = {
+  notification: "notice",
+  information: "info",
+  description: "desc",
+  configuration: "config",
+  parameter: "param",
+  property: "prop",
+  button: "btn",
+  message: "msg",
+  number: "num",
+  response: "res",
+  request: "req",
+  maximum: "max",
+  minimum: "min",
+  initialize: "init",
+  environment: "env",
+  document: "doc",
+  directory: "dir",
+  average: "avg",
+  length: "len",
+  previous: "prev",
+  reference: "ref",
+  calculate: "calc",
+  execute: "exec",
+};
+
 const STYLES = [
   { id: "camelCase", label: "小驼峰" },
   { id: "PascalCase", label: "大驼峰" },
@@ -44,6 +75,11 @@ function capitalize(word) {
     return word;
   }
   return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/** 把单词列表里的长词替换为标准短词（原子标识符不处理） */
+function shortenWords(words) {
+  return words.map((w) => (isIdentifierSense(w) ? w : SHORT_FORMS[w] || w));
 }
 
 /** 按指定风格把单词列表拼成结果 */
@@ -95,14 +131,22 @@ function buildCandidates(tokens) {
   if (singleWord) {
     for (const sense of wordTokens[0].senses) {
       const words = senseToWords(sense);
+      const short = shortenWords(words);
+      // 短词版优先，完整版作为补充候选
       for (const style of STYLES) {
-        push(words, style, sense);
+        push(short, style, sense);
+      }
+      if (short.join(" ") !== words.join(" ")) {
+        for (const style of STYLES) {
+          push(words, style, sense);
+        }
       }
     }
     return candidates;
   }
 
   // 多片段：把每个词条拆成「候选释义词列表」，非汉字片段原样保留
+  // 每个释义同时给出短词版和完整版，短词版排在前面
   // 对相邻词条的候选做笛卡尔组合，最多保留 MAX_COMBOS 组
   const segments = tokens.map((token) => {
     if (token.kind === "other") {
@@ -111,11 +155,17 @@ function buildCandidates(tokens) {
     if (token.kind === "unknown") {
       return null; // 未收录汉字不参与组合
     }
-    // 每个词条取前几个候选释义
-    return token.senses.slice(0, MAX_SENSES_PER_WORD).map((sense) => ({
-      words: senseToWords(sense),
-      sense,
-    }));
+    // 每个词条取前几个候选释义，每个释义附带短词变体（短词优先）
+    const variants = [];
+    for (const sense of token.senses.slice(0, MAX_SENSES_PER_WORD)) {
+      const words = senseToWords(sense);
+      const short = shortenWords(words);
+      variants.push({ words: short, sense });
+      if (short.join(" ") !== words.join(" ")) {
+        variants.push({ words, sense });
+      }
+    }
+    return variants;
   });
 
   const combos = cartesian(segments, MAX_COMBOS);
@@ -162,4 +212,4 @@ function cartesian(segments, limit) {
   return combos;
 }
 
-module.exports = { STYLES, senseToWords, joinWords, buildCandidates };
+module.exports = { STYLES, senseToWords, joinWords, shortenWords, buildCandidates };

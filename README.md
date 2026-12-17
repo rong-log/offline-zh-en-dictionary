@@ -22,8 +22,9 @@
 
 | 选中的中文 | 小驼峰结果 |
 | --- | --- |
+| 获取任务通知列表 | `getTaskNoticeList` |
 | 获取任务列表 | `getTaskList` |
-| 获取用户列表 | `getUserList` |
+| 获取用户列表 | `getUserInfo` |
 | 查询权限 | `queryPermission` |
 | 新增用户 | `addUser` |
 | 保存配置 | `saveConfig` |
@@ -37,6 +38,8 @@
 | 门诊就诊分析 | `outpatientVisitAnalysis` |
 
 按 `Ctrl+Y` 时，弹出的候选列表只显示**小驼峰**风格。如果一个词有多种合理翻译（如"删除用户"给出 `deleteUser` / `removeUser`，"是否完成"给出 `hasFinished` / `isFinished` / `isComplete`），会全部列出供你选择。
+
+命名**尽可能简短**：内置标准短词表（`notification`→`notice`、`button`→`btn`、`message`→`msg`、`parameter`→`param` 等），短词版排在最前（`Ctrl+Q` 直接拿到最短结果），完整版仍保留在 `Ctrl+Y` 候选里。只采用业界通用、一看就懂的缩写，不生成无意义简称。
 
 ## 语义化命名
 

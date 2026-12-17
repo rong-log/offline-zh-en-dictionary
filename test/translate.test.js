@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Dictionary } = require("../src/dictionary");
-const { buildCandidates, senseToWords, joinWords } = require("../src/naming");
+const { buildCandidates, senseToWords, joinWords, shortenWords } = require("../src/naming");
 
 function createDict(words, aliases = {}) {
   const maxKeyLen = Math.max(...Object.keys(words).map((k) => k.length));
@@ -156,4 +156,18 @@ test("buildCandidates 多独立词短语：对每个词的候选释义做组合"
   const candidates = buildCandidates(d.translate("删除用户"));
   const camelValues = candidates.filter((c) => c.style === "camelCase").map((c) => c.value);
   assert.deepEqual(camelValues, ["deleteUser", "removeUser"]);
+});
+
+test("shortenWords 用标准短词替换长词，原子标识符不变", () => {
+  assert.deepEqual(shortenWords(["notification", "information", "param"]), ["notice", "info", "param"]);
+  assert.deepEqual(shortenWords(["handleDelete", "hasFinished"]), ["handleDelete", "hasFinished"]);
+});
+
+test("buildCandidates 短词版优先，完整版作为补充候选", () => {
+  const d = createDict({
+    通知: ["", "notification"],
+  });
+  const candidates = buildCandidates(d.translate("通知"));
+  const camelValues = candidates.filter((c) => c.style === "camelCase").map((c) => c.value);
+  assert.deepEqual(camelValues, ["notice", "notification"]);
 });
