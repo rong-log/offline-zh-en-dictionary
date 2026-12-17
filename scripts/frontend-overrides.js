@@ -418,6 +418,7 @@ const FRONTEND_OVERRIDES = new Map([
   ["加载更多", ["loadMore"]],
 
   // ===== 通用业务词（可被组合省略的泛词用 OMITTABLE_WORDS 控制） =====
+  ["通关", ["pass"]],
   ["履职", ["duty", "performance"]],
   ["人员", ["personnel", "staff"]],
   ["库", ["repository"]],

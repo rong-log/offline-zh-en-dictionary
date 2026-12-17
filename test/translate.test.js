@@ -185,6 +185,18 @@ test('buildCandidates 多词组合时省略泛词"库"，短版优先完整版�
   assert.ok(camelValues.includes("dutyPersonnelRepositoryExport"));
 });
 
+test("buildCandidates 业务词通关 -> pass", () => {
+  const d = createDict({
+    通关: ["", "pass"],
+    人员: ["", "personnel"],
+    库: ["", "repository"],
+    导出: ["", "export"],
+  });
+  const candidates = buildCandidates(d.translate("通关人员库导出"));
+  const camelValues = candidates.filter((c) => c.style === "camelCase").map((c) => c.value);
+  assert.equal(camelValues[0], "passPersonnelExport");
+});
+
 test("buildCandidates 候选按语义词数排序，短命名排最前", () => {
   const d = createDict({
     通关: ["", "clear customs", "finish"],
