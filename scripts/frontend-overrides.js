@@ -417,6 +417,15 @@ const FRONTEND_OVERRIDES = new Map([
   ["清除操作", ["handleClear"]],
   ["加载更多", ["loadMore"]],
 
+  // ===== 通用业务词（可被组合省略的泛词用 OMITTABLE_WORDS 控制） =====
+  ["履职", ["duty", "performance"]],
+  ["人员", ["personnel", "staff"]],
+  ["库", ["repository"]],
+  ["清单", ["list"]],
+  ["报表", ["report"]],
+  ["记录", ["record"]],
+  ["档案", ["archive", "file"]],
+
   // ===== 业务领域（医疗/中医） =====
   ["门诊", ["outpatient"]],
   ["住院", ["inpatient"]],

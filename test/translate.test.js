@@ -171,3 +171,16 @@ test("buildCandidates 短词版优先，完整版作为补充候选", () => {
   const camelValues = candidates.filter((c) => c.style === "camelCase").map((c) => c.value);
   assert.deepEqual(camelValues, ["notice", "notification"]);
 });
+
+test('buildCandidates 多词组合时省略泛词"库"，短版优先完整版保留', () => {
+  const d = createDict({
+    履职: ["", "duty"],
+    人员: ["", "personnel"],
+    库: ["", "repository"],
+    导出: ["", "export"],
+  });
+  const candidates = buildCandidates(d.translate("履职人员库导出"));
+  const camelValues = candidates.filter((c) => c.style === "camelCase").map((c) => c.value);
+  assert.equal(camelValues[0], "dutyPersonnelExport");
+  assert.ok(camelValues.includes("dutyPersonnelRepositoryExport"));
+});

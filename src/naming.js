@@ -43,6 +43,14 @@ const STYLES = [
 ];
 
 /**
+ * 组合短语时可省略的泛词（中文原词）：这类词单独出现时有意义，但作为
+ * 多词短语的一部分时通常是可省的容器/后缀（如"人员库"≈"人员"）。
+ * 生成候选时会额外给出省略该词的短版，并排在完整版前面。
+ * 注意：只在多词组合中省略，单独选中该词时仍正常翻译。
+ */
+const OMITTABLE_TOKENS = new Set(["库", "清单"]);
+
+/**
  * 判断一条释义是否已经是标识符形式（camelCase / PascalCase，如 handleDelete、hasFinished）。
  * 覆盖表里写好的驼峰词应作为整体保留，不被拆成小写单词后重拼。
  */
@@ -157,6 +165,10 @@ function buildCandidates(tokens) {
     }
     // 每个词条取前几个候选释义，每个释义附带短词变体（短词优先）
     const variants = [];
+    // 可省略泛词：先放一个空变体，让组合能生成"省略该词"的更短命名
+    if (OMITTABLE_TOKENS.has(token.text) && tokens.length > 1) {
+      variants.push({ words: [], sense: token.text, omitted: true });
+    }
     for (const sense of token.senses.slice(0, MAX_SENSES_PER_WORD)) {
       const words = senseToWords(sense);
       const short = shortenWords(words);
