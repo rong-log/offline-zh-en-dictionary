@@ -1,6 +1,6 @@
 # 离线中英词典
 
-一个完全离线的 VSCode 插件：选中中文，一键替换为语义化的英文命名。内置 400+ 条前端术语覆盖表，翻译风格贴合前端工程师的变量 / 方法命名习惯（如 `删除操作` → `handleDelete`、`是否完成` → `hasFinished`）。
+一个完全离线的 VSCode 插件：选中中文，一键替换为语义化的英文命名。内置 600+ 条前端术语覆盖表，翻译风格贴合前端工程师的变量 / 方法命名习惯（如 `删除操作` → `handleDelete`、`是否完成` → `hasFinished`）。
 
 词典数据来自 [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict)（约 12.5 万词条），本地加载，全程无网络请求。
 
@@ -46,7 +46,7 @@
 
 ## 语义化命名
 
-内置前端术语覆盖表 `scripts/frontend-overrides.js`，覆盖 400+ 词，遵循统一的命名规范（布尔用 `is/has/can` 前缀、事件函数用 `handle + 事件`、请求函数用 `fetch/load/get + 对象` 等）。完整规范见 [docs/naming-conventions.md](docs/naming-conventions.md)。
+内置前端术语覆盖表 `scripts/frontend-overrides.js`，覆盖 600+ 词，遵循统一的命名规范（布尔用 `is/has/can` 前缀、事件函数用 `handle + 事件`、请求函数用 `fetch/load/get + 对象` 等）。完整规范见 [docs/naming-conventions.md](docs/naming-conventions.md)。
 
 想调整某个词的翻译？改覆盖表后运行 `npm run patch-dict` 即可生效，无需重新下载词典源文件。
 

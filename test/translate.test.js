@@ -210,6 +210,30 @@ test("buildCandidates 合并词典新词条：描述/表头/表单结构/子节�
   assert.equal(buildCandidates(d.translate("子节点")).find((c) => c.style === "camelCase").value, "children");
 });
 
+test("buildCandidates 新增前端高频词：图标/枚举/事件总线/暗黑模式/虚拟列表", () => {
+  const d = createDict({
+    图标: ["", "icon"],
+    枚举: ["", "enum"],
+    事件总线: ["", "eventBus"],
+    暗黑模式: ["", "darkMode"],
+    虚拟列表: ["", "virtualList"],
+  });
+  assert.equal(buildCandidates(d.translate("图标")).find((c) => c.style === "camelCase").value, "icon");
+  assert.equal(buildCandidates(d.translate("枚举")).find((c) => c.style === "camelCase").value, "enum");
+  assert.equal(buildCandidates(d.translate("事件总线")).find((c) => c.style === "camelCase").value, "eventBus");
+  assert.equal(buildCandidates(d.translate("暗黑模式")).find((c) => c.style === "camelCase").value, "darkMode");
+  assert.equal(buildCandidates(d.translate("虚拟列表")).find((c) => c.style === "camelCase").value, "virtualList");
+});
+
+test("buildCandidates 新增布尔词：是否置顶/是否可分享", () => {
+  const d = createDict({
+    是否置顶: ["", "isPinned"],
+    是否可分享: ["", "canShare"],
+  });
+  assert.equal(buildCandidates(d.translate("是否置顶")).find((c) => c.style === "camelCase").value, "isPinned");
+  assert.equal(buildCandidates(d.translate("是否可分享")).find((c) => c.style === "camelCase").value, "canShare");
+});
+
 test("buildCandidates 候选按语义词数排序，短命名排最前", () => {
   const d = createDict({
     通关: ["", "clear customs", "finish"],
