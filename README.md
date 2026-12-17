@@ -40,7 +40,7 @@
 
 按 `Ctrl+Y` 时，弹出的候选列表只显示**小驼峰**风格。如果一个词有多种合理翻译（如"删除用户"给出 `deleteUser` / `removeUser`，"是否完成"给出 `hasFinished` / `isFinished` / `isComplete`），会全部列出供你选择。
 
-命名**尽可能简短**：内置标准短词表（`notification`→`notice`、`button`→`btn`、`message`→`msg`、`parameter`→`param` 等），短词版排在最前（`Ctrl+Q` 直接拿到最短结果），完整版仍保留在 `Ctrl+Y` 候选里。只采用业界通用、一看就懂的缩写，不生成无意义简称。
+命名**尽可能简短**：内置标准短词表（`notification`→`notice`、`button`→`btn`、`message`→`msg`、`parameter`→`param` 等），并对所有候选按**简短程度排序**——语义词数少的排最前，因此 `Ctrl+Q` 总是取到最短的那条，`Ctrl+Y` 列表也从短到长排列，完整版仍保留在列表后面供选择。只采用业界通用、一看就懂的缩写，不生成无意义简称。
 
 组合短语还会**省略可省泛词**（如"库"："履职人员库导出" → `dutyPersonnelExport`，完整版 `dutyPersonnelRepositoryExport` 仍在 `Ctrl+Y` 里可选）。可省略词定义在 `src/naming.js` 的 `OMITTABLE_TOKENS`，需要增减自己改这一处即可。
 

@@ -112,6 +112,34 @@ function otherToWords(text) {
 }
 
 /**
+ * 估算一个候选包含的"语义词数"：越少表示命名越简短。
+ * - snake/UPPER_SNAKE：按下划线分段
+ * - words：按空格分段
+ * - camelCase：首字母 + 大写字母数；PascalCase：大写字母数
+ */
+function semanticWordCount(value, style) {
+  if (style === "snake_case" || style === "UPPER_SNAKE_CASE") {
+    return value.split("_").filter(Boolean).length;
+  }
+  if (style === "words") {
+    return value.split(/\s+/).filter(Boolean).length;
+  }
+  const caps = (value.match(/[A-Z]/g) || []).length;
+  return style === "PascalCase" ? caps : caps + 1;
+}
+
+/** 按语义词数升序稳定排序：短命名排前面；词数相同则保持原顺序（保留语义化首选） */
+function sortByBrevity(candidates) {
+  return candidates
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => {
+      const diff = semanticWordCount(a.c.value, a.c.style) - semanticWordCount(b.c.value, b.c.style);
+      return diff !== 0 ? diff : a.i - b.i;
+    })
+    .map((x) => x.c);
+}
+
+/**
  * 根据分词结果生成替换候选项
  * - 只有一个词条：每个释义 x 每种命名风格
  * - 多个片段：对每个词条的多个候选释义做笛卡尔组合（限制总数），
@@ -150,7 +178,7 @@ function buildCandidates(tokens) {
         }
       }
     }
-    return candidates;
+    return sortByBrevity(candidates);
   }
 
   // 多片段：把每个词条拆成「候选释义词列表」，非汉字片段原样保留
@@ -188,7 +216,7 @@ function buildCandidates(tokens) {
       push(words, style, sense);
     }
   }
-  return candidates;
+  return sortByBrevity(candidates);
 }
 
 const MAX_SENSES_PER_WORD = 2; // 每个词条最多取前 2 个候选释义参与组合

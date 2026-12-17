@@ -2,7 +2,7 @@
   "name": "offline-zh-en-dictionary",
   "displayName": "离线中英词典",
   "description": "离线中文翻译英文：选中中文，一键替换为语义化小驼峰命名（内置 400+ 前端术语）",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "local",
   "repository": {
     "type": "git",
